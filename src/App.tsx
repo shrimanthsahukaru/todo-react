@@ -104,6 +104,32 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session?.user?.id])
 
+  useEffect(() => {
+    if (!supabase || !session?.user?.id) return
+    const sb = supabase
+    const userId = session.user.id
+    const channel = sb
+      .channel(`workspace-${userId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, () => {
+        refreshAll(userId)
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'teams' }, () => {
+        refreshAll(userId)
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'team_members' }, () => {
+        refreshAll(userId)
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
+        refreshAll(userId)
+      })
+      .subscribe()
+
+    return () => {
+      sb.removeChannel(channel)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.user?.id])
+
   const activeTeam = view.kind === 'team' ? teams.find((t) => t.id === view.teamId) || null : null
   const activeMembers = view.kind === 'team' ? membersByTeam[view.teamId] || [] : []
   const isHost = !!(activeTeam && session?.user?.id === activeTeam.host_id)
@@ -128,6 +154,17 @@ export default function App() {
 
   const remaining = scopedTasks.filter((t) => !t.completed).length
   const hasCompleted = scopedTasks.some((t) => t.completed)
+  const filterCounts = useMemo(() => {
+    const now = Date.now()
+    const isOverdue = (t: Task) =>
+      !t.completed && !!t.deadline && new Date(t.deadline).getTime() < now
+    return {
+      all: scopedTasks.length,
+      pending: scopedTasks.filter((t) => !t.completed && !isOverdue(t)).length,
+      overdue: scopedTasks.filter(isOverdue).length,
+      completed: scopedTasks.filter((t) => t.completed).length,
+    } as Record<Filter, number>
+  }, [scopedTasks])
 
   async function signOut() {
     if (!supabase) return
@@ -318,14 +355,27 @@ export default function App() {
 
         {view.kind === 'team' && activeTeam && (
           <div className="team-panel">
-            <div className="field-label">Members</div>
+            <div className="team-panel-head">
+              <div>
+                <div className="field-label">Members</div>
+                <p className="muted team-panel-copy">
+                  {isHost
+                    ? 'Invite teammates by email. They’ll get access after signing in with the same Google email.'
+                    : 'You can view team tasks and monitor progress. Only task owners or the host can edit a task.'}
+                </p>
+              </div>
+            </div>
             <ul className="member-list">
-              {activeMembers.map((m) => (
-                <li key={m.id}>
-                  <span>{profilesById[m.user_id || '']?.email || m.email}</span>
-                  <span className="member-meta">{m.role}{m.status !== 'active' ? ` · ${m.status}` : ''}</span>
-                </li>
-              ))}
+              {activeMembers.map((m) => {
+                const label = profilesById[m.user_id || '']?.email || m.email
+                const isYou = m.user_id === session.user.id
+                return (
+                  <li key={m.id}>
+                    <span>{label}{isYou ? ' (you)' : ''}</span>
+                    <span className="member-meta">{m.role}{m.status !== 'active' ? ` · ${m.status}` : ''}</span>
+                  </li>
+                )
+              })}
             </ul>
             {isHost && (
               <form className="invite-form" onSubmit={handleInvite}>
@@ -358,7 +408,7 @@ export default function App() {
             aria-label="Deadline (optional)"
             className="deadline-input"
           />
-          <button type="submit" className="add-btn">Add</button>
+          <button type="submit" className="add-btn" disabled={!input.trim()}>Add task</button>
         </form>
 
         <div className="toolbar">
@@ -370,7 +420,8 @@ export default function App() {
                 className={`filter-btn ${filter === f ? 'active' : ''}`}
                 onClick={() => setFilter(f)}
               >
-                {f[0].toUpperCase() + f.slice(1)}
+                <span>{f[0].toUpperCase() + f.slice(1)}</span>
+                <span className="filter-count">{filterCounts[f]}</span>
               </button>
             ))}
           </div>
@@ -378,7 +429,22 @@ export default function App() {
         </div>
 
         {visibleTasks.length === 0 ? (
-          <div className="empty">No tasks to show.</div>
+          <div className="empty">
+            <div className="empty-title">
+              {scopedTasks.length === 0
+                ? view.kind === 'personal'
+                  ? 'No personal tasks yet'
+                  : 'No team tasks yet'
+                : `No ${filter} tasks`}
+            </div>
+            <p className="empty-text">
+              {scopedTasks.length === 0
+                ? view.kind === 'personal'
+                  ? 'Add your first task above to start organizing your work.'
+                  : 'Create a team task above so everyone in the team can track progress.'
+                : 'Try a different filter or add a new task.'}
+            </p>
+          </div>
         ) : (
           <ul className="todo-list" aria-live="polite">
             {visibleTasks.map((task) => {

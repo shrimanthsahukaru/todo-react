@@ -47,7 +47,17 @@ create or replace function public.handle_new_user()
 returns trigger as $$
 begin
   insert into public.profiles (id, email, display_name)
-  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', new.email))
+  values (
+    new.id,
+    new.email,
+    coalesce(
+      new.raw_user_meta_data->>'username',
+      new.raw_user_meta_data->>'display_name',
+      new.raw_user_meta_data->>'full_name',
+      new.raw_user_meta_data->>'name',
+      new.email
+    )
+  )
   on conflict (id) do update set email = excluded.email, display_name = excluded.display_name;
 
   -- activate any pending invites for this email
@@ -80,84 +90,138 @@ create trigger on_auth_user_updated
   after update of email on auth.users
   for each row execute procedure public.sync_profile_email();
 
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.teams, public.team_members, public.tasks to authenticated;
+
 alter table public.profiles enable row level security;
 alter table public.teams enable row level security;
 alter table public.team_members enable row level security;
 alter table public.tasks enable row level security;
 
--- Profiles: users can read profiles of themselves and teammates; update own
+-- Helper functions (SECURITY DEFINER) to avoid RLS recursion
+create or replace function public.is_team_host(p_team_id uuid)
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (
+    select 1 from public.teams t
+    where t.id = p_team_id and t.host_id = auth.uid()
+  );
+$$;
+
+create or replace function public.is_team_member(p_team_id uuid)
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (
+    select 1 from public.team_members tm
+    where tm.team_id = p_team_id
+      and tm.user_id = auth.uid()
+      and tm.status = 'active'
+  );
+$$;
+
+create or replace function public.is_team_mate(p_user_id uuid)
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select p_user_id = auth.uid()
+  or exists (
+    select 1
+    from public.team_members me
+    join public.team_members other on me.team_id = other.team_id
+    where me.user_id = auth.uid()
+      and me.status = 'active'
+      and other.user_id = p_user_id
+      and other.status = 'active'
+  );
+$$;
+
+create or replace function public.has_team_invite(p_team_id uuid)
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (
+    select 1 from public.team_members tm
+    where tm.team_id = p_team_id
+      and lower(tm.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+      and tm.status in ('invited', 'active')
+  );
+$$;
+
+-- Profiles
+drop policy if exists "profiles_select" on public.profiles;
 create policy "profiles_select" on public.profiles for select using (
-  id = auth.uid()
-  or id in (
-    select tm2.user_id from public.team_members tm1
-    join public.team_members tm2 on tm1.team_id = tm2.team_id
-    where tm1.user_id = auth.uid() and tm1.status = 'active' and tm2.status = 'active'
-  )
+  public.is_team_mate(id)
 );
+drop policy if exists "profiles_update_own" on public.profiles;
 create policy "profiles_update_own" on public.profiles for update using (id = auth.uid());
 
--- Teams: members/hosts can read; host creates
+-- Teams
+drop policy if exists "teams_select" on public.teams;
 create policy "teams_select" on public.teams for select using (
-  host_id = auth.uid() or exists (
-    select 1 from public.team_members tm
-    where tm.team_id = teams.id and tm.user_id = auth.uid() and tm.status = 'active'
-  )
+  host_id = auth.uid() or public.is_team_member(id) or public.has_team_invite(id)
 );
+drop policy if exists "teams_insert" on public.teams;
 create policy "teams_insert" on public.teams for insert with check (host_id = auth.uid());
+drop policy if exists "teams_update_host" on public.teams;
 create policy "teams_update_host" on public.teams for update using (host_id = auth.uid());
+drop policy if exists "teams_delete_host" on public.teams;
 create policy "teams_delete_host" on public.teams for delete using (host_id = auth.uid());
 
--- Team members: members can read their team's rows; host can manage/invite
+-- Team members
+drop policy if exists "team_members_select" on public.team_members;
 create policy "team_members_select" on public.team_members for select using (
-  user_id = auth.uid() or exists (
-    select 1 from public.team_members tm
-    where tm.team_id = team_members.team_id and tm.user_id = auth.uid() and tm.status = 'active'
-  ) or exists (
-    select 1 from public.teams t where t.id = team_members.team_id and t.host_id = auth.uid()
-  )
+  user_id = auth.uid()
+  or lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  or public.is_team_member(team_id)
+  or public.is_team_host(team_id)
 );
+drop policy if exists "team_members_insert_host" on public.team_members;
 create policy "team_members_insert_host" on public.team_members for insert with check (
-  exists (select 1 from public.teams t where t.id = team_id and t.host_id = auth.uid())
+  public.is_team_host(team_id)
 );
+drop policy if exists "team_members_update" on public.team_members;
 create policy "team_members_update" on public.team_members for update using (
-  exists (select 1 from public.teams t where t.id = team_id and t.host_id = auth.uid())
-  or (lower(email) = lower(auth.jwt() ->> 'email'))
+  public.is_team_host(team_id)
+  or (lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')))
 );
+drop policy if exists "team_members_delete_host" on public.team_members;
 create policy "team_members_delete_host" on public.team_members for delete using (
-  exists (select 1 from public.teams t where t.id = team_id and t.host_id = auth.uid())
+  public.is_team_host(team_id)
 );
 
--- Tasks: owner can do everything on personal tasks; team members can read team tasks; owners/hosts rules for edits
+-- Tasks
+drop policy if exists "tasks_select" on public.tasks;
 create policy "tasks_select" on public.tasks for select using (
   user_id = auth.uid()
-  or (
-    team_id is not null and exists (
-      select 1 from public.team_members tm
-      where tm.team_id = tasks.team_id and tm.user_id = auth.uid() and tm.status = 'active'
-    )
-  )
+  or (team_id is not null and public.is_team_member(team_id))
 );
+drop policy if exists "tasks_insert" on public.tasks;
 create policy "tasks_insert" on public.tasks for insert with check (
   user_id = auth.uid() and (
-    team_id is null or exists (
-      select 1 from public.team_members tm
-      where tm.team_id = tasks.team_id and tm.user_id = auth.uid() and tm.status = 'active'
-    )
+    team_id is null or public.is_team_member(team_id)
   )
 );
+drop policy if exists "tasks_update" on public.tasks;
 create policy "tasks_update" on public.tasks for update using (
   user_id = auth.uid()
-  or (
-    team_id is not null and exists (
-      select 1 from public.teams t where t.id = tasks.team_id and t.host_id = auth.uid()
-    )
-  )
+  or (team_id is not null and public.is_team_host(team_id))
 );
+drop policy if exists "tasks_delete" on public.tasks;
 create policy "tasks_delete" on public.tasks for delete using (
   user_id = auth.uid()
-  or (
-    team_id is not null and exists (
-      select 1 from public.teams t where t.id = tasks.team_id and t.host_id = auth.uid()
-    )
-  )
+  or (team_id is not null and public.is_team_host(team_id))
 );
