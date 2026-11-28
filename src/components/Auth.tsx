@@ -1,4 +1,5 @@
 import { FormEvent, useState } from 'react'
+import ThemeToggle from './ThemeToggle'
 import { requireSupabase, supabase } from '../lib/supabase'
 
 type AuthMode = 'login' | 'signup' | 'reset'
@@ -153,11 +154,14 @@ export default function Auth() {
   return (
     <main className="app auth-layout">
       <div className="card auth-card">
-        <header className="header">
-          <h1>To-Do & Teams</h1>
-          <p className="subtitle">
-            Sign in to manage personal tasks and collaborate with your team.
-          </p>
+        <header className="header header-row">
+          <div>
+            <h1>To-Do & Teams</h1>
+            <p className="subtitle">
+              Sign in to manage personal tasks and collaborate with your team.
+            </p>
+          </div>
+          <ThemeToggle />
         </header>
 
         {!configured ? (

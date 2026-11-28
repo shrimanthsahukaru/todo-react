@@ -53,7 +53,7 @@
   padding: 12px 14px;
   font-size: 0.95rem;
   color: var(--text);
-  background: #fff;
+  background: var(--input-bg);
   border: 1px solid var(--border);
   border-radius: 12px;
   outline: none;
@@ -71,8 +71,8 @@
 .invite-form input:focus,
 .todo-details input:focus,
 .progress-form input:focus {
-  border-color: rgba(79, 109, 245, 0.45);
-  box-shadow: 0 0 0 4px rgba(79, 109, 245, 0.12);
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 4px var(--accent-ring);
 }
 
 .composer input::placeholder,
@@ -80,7 +80,7 @@
 .team-create input::placeholder,
 .invite-form input::placeholder,
 .progress-form input::placeholder {
-  color: #98a2b3;
+  color: var(--placeholder);
 }
 
 .deadline-input {
@@ -93,9 +93,9 @@
 .small-btn {
   padding: 12px 18px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
-  box-shadow: 0 1px 2px rgba(79, 109, 245, 0.25);
+  box-shadow: 0 1px 2px var(--accent-shadow);
 }
 
 .add-btn:hover,
@@ -146,7 +146,7 @@
 
 .filter-btn:hover {
   color: var(--text);
-  background: #f2f4f7;
+  background: var(--hover-bg);
 }
 
 .filter-btn.active {
@@ -163,7 +163,7 @@
   height: 22px;
   padding: 0 7px;
   border-radius: 999px;
-  background: rgba(102, 112, 133, 0.12);
+  background: var(--chip-bg);
   color: inherit;
   font-size: 0.75rem;
   font-weight: 600;
@@ -171,7 +171,7 @@
 }
 
 .filter-btn.active .filter-count {
-  background: rgba(79, 109, 245, 0.14);
+  background: var(--accent-chip);
 }
 
 .count {
@@ -196,7 +196,7 @@
 }
 
 .todo-item:hover {
-  background: #fcfdff;
+  background: var(--hover-subtle);
 }
 
 .todo-main {
@@ -252,17 +252,17 @@
 
 .deadline-badge {
   background: var(--accent-soft);
-  color: #4259c3;
+  color: var(--accent-strong);
 }
 
 .deadline-badge.overdue {
-  background: #fff1f2;
-  color: #c01048;
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .owner-badge {
-  background: #f0f9ff;
-  color: #026aa2;
+  background: var(--info-soft);
+  color: var(--info);
 }
 
 .progress-count,
@@ -312,17 +312,17 @@
 
 .logout-btn {
   border: 1px solid var(--border);
-  background: #fff;
+  background: var(--input-bg);
 }
 
 .logout-btn:hover {
-  border-color: #fecaca;
+  border-color: var(--danger-border);
 }
 
 .todo-details {
   padding: 0 28px 20px 62px;
-  border-top: 1px solid #edf0f4;
-  background: #fbfcfe;
+  border-top: 1px solid var(--border);
+  background: var(--bg-subtle);
 }
 
 .field {
@@ -335,7 +335,7 @@
 .field-label {
   font-size: 0.85rem;
   font-weight: 600;
-  color: #344054;
+  color: var(--text-strong);
 }
 
 .progress-section {
@@ -374,14 +374,14 @@
 
 .progress-log li {
   padding: 12px 14px;
-  background: #fff;
+  background: var(--input-bg);
   border: 1px solid var(--border);
   border-radius: 12px;
 }
 
 .progress-text {
   word-break: break-word;
-  color: #344054;
+  color: var(--text-strong);
 }
 
 .progress-time {
@@ -398,7 +398,7 @@
 .empty-title {
   font-size: 1rem;
   font-weight: 600;
-  color: #344054;
+  color: var(--text-strong);
 }
 
 .empty-text {
@@ -429,9 +429,9 @@
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--danger-soft);
-  color: #b42318;
+  color: var(--danger-text);
   font-size: 0.9rem;
-  border: 1px solid #fee4e2;
+  border: 1px solid var(--danger-border);
 }
 
 .auth-card {
@@ -481,7 +481,7 @@
 
 .auth-tab.active {
   color: var(--accent);
-  background: #eff6ff;
+  background: var(--accent-soft);
 }
 
 /* Team / workspace layout */
@@ -531,13 +531,13 @@
   text-align: left;
   padding: 11px 12px;
   background: transparent;
-  color: #344054;
+  color: var(--text-strong);
   border-radius: 12px;
   font-weight: 500;
 }
 
 .nav-item:hover {
-  background: #f8fafc;
+  background: var(--hover-bg);
   color: var(--text);
 }
 
@@ -552,7 +552,7 @@
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #98a2b3;
+  color: var(--placeholder);
   font-weight: 700;
 }
 
@@ -618,7 +618,7 @@
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  background: #fff;
+  background: var(--input-bg);
   border: 1px solid var(--border);
   border-radius: 12px;
   font-size: 0.9rem;
@@ -717,16 +717,16 @@
   justify-content: center;
   gap: 12px;
   padding: 12px 16px;
-  background: #fff;
-  color: #344054;
+  background: var(--input-bg);
+  color: var(--text-strong);
   border: 1px solid var(--border-strong);
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
 }
 
 .google-btn:hover {
-  background: #f9fafb;
-  border-color: #b8c0cc;
+  background: var(--hover-bg);
+  border-color: var(--border-strong);
 }
 
 .google-btn:disabled {
@@ -751,7 +751,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #98a2b3;
+  color: var(--placeholder);
   font-size: 0.82rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -768,7 +768,7 @@
 .auth-tabs {
   padding: 0;
   margin-top: 4px;
-  background: #f2f4f7;
+  background: var(--hover-bg);
   border: 1px solid var(--border);
   border-radius: 12px;
 }
@@ -791,10 +791,10 @@
 .auth-success {
   padding: 12px 14px;
   border-radius: 12px;
-  background: #ecfdf3;
-  color: #067647;
+  background: var(--success-soft);
+  color: var(--success-text);
   font-size: 0.9rem;
-  border: 1px solid #abefc6;
+  border: 1px solid var(--success-border);
 }
 
 .auth-link-btn {
@@ -822,4 +822,34 @@
 
 .auth-switch .auth-link-btn {
   display: inline;
+}
+
+
+/* Theme toggle */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  padding: 8px 12px;
+  background: var(--input-bg);
+  color: var(--text-strong);
+  border: 1px solid var(--border);
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.theme-toggle:hover {
+  background: var(--hover-bg);
+  border-color: var(--border-strong);
+}
+
+.theme-toggle-icon {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.header-row > .theme-toggle {
+  align-self: flex-start;
 }

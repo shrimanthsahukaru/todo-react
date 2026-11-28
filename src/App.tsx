@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import './App.css'
 import Auth from './components/Auth'
 import TodoItem from './components/TodoItem'
+import ThemeToggle from './components/ThemeToggle'
 import { requireSupabase, supabase } from './lib/supabase'
 import type { Filter, ProgressEntry, Task, Team, TeamMember, View } from './types'
 
@@ -348,6 +349,7 @@ export default function App() {
                 : `Team tasks visible to all members.${isHost ? ' You are the host.' : ''}`}
             </p>
           </div>
+          <ThemeToggle />
         </header>
 
         {error && <div className="auth-error banner-error" role="alert">{error}</div>}

@@ -10,6 +10,7 @@ A React + TypeScript + Vite to-do app with Supabase authentication, personal tas
 - Deadlines, completion status, filters, and progress logs
 - Realtime updates powered by Supabase
 - Row Level Security (RLS) policies protecting user and team data
+- Light/dark theme toggle with a saved preference and system default support
 
 ## Tech stack
 
