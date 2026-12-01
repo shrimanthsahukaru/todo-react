@@ -8,6 +8,7 @@ A React + TypeScript + Vite to-do app with Supabase authentication, personal tas
 - Personal tasks private to each user
 - Teams with email invites and shared team tasks
 - Deadlines, completion status, filters, and progress logs
+- Reopen accidentally completed tasks with a dedicated Reopen action
 - Realtime updates powered by Supabase
 - Row Level Security (RLS) policies protecting user and team data
 - Light/dark theme toggle with a saved preference and system default support

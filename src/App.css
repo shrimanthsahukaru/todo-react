@@ -281,6 +281,7 @@
 
 .details-btn,
 .delete-btn,
+.reopen-btn,
 .clear-btn,
 .logout-btn {
   padding: 8px 12px;
@@ -295,6 +296,16 @@
 
 .details-btn:hover {
   background: var(--accent-soft);
+}
+
+.reopen-btn {
+  color: var(--success-text);
+  font-weight: 600;
+}
+
+.reopen-btn:hover {
+  color: var(--success-text);
+  background: var(--success-soft);
 }
 
 .delete-btn,
