@@ -51,7 +51,7 @@ export default function TodoItem({
           checked={task.completed}
           onChange={() => canEdit && onToggle(task)}
           disabled={!canEdit}
-          aria-label={`Mark "${task.text}" complete`}
+          aria-label={`Mark "${task.text}" ${task.completed ? 'incomplete' : 'complete'}`}
         />
         <div className="todo-content">
           <span className="todo-text">{task.text}</span>
@@ -78,6 +78,16 @@ export default function TodoItem({
           >
             {expanded ? 'Hide' : 'Details'}
           </button>
+          {canEdit && task.completed && (
+            <button
+              type="button"
+              className="reopen-btn"
+              onClick={() => onToggle(task)}
+              aria-label={`Reopen "${task.text}"`}
+            >
+              Reopen
+            </button>
+          )}
           {canEdit && (
             <button
               type="button"
