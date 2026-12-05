@@ -1,3 +1,5 @@
+import type { CategoryId } from './lib/categories'
+
 export type Filter = 'all' | 'pending' | 'overdue' | 'completed'
 
 export interface ProgressEntry {
@@ -12,6 +14,7 @@ export interface Task {
   user_id: string
   team_id: string | null
   text: string
+  category: CategoryId
   completed: boolean
   deadline: string | null
   progress_log: ProgressEntry[]

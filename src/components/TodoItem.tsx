@@ -1,4 +1,5 @@
-import { FormEvent, useState } from 'react'
+import { type CSSProperties, FormEvent, useState } from 'react'
+import { CATEGORIES, categoryLabel, categoryVars, normalizeCategory, type CategoryId } from '../lib/categories'
 import type { Task } from '../types'
 
 interface TodoItemProps {
@@ -8,6 +9,7 @@ interface TodoItemProps {
   onToggle: (task: Task) => void
   onDelete: (task: Task) => void
   onUpdateDeadline: (task: Task, value: string) => void
+  onUpdateCategory: (task: Task, value: CategoryId) => void
   onAddProgress: (task: Task, text: string) => void
 }
 
@@ -24,6 +26,7 @@ export default function TodoItem({
   onToggle,
   onDelete,
   onUpdateDeadline,
+  onUpdateCategory,
   onAddProgress,
 }: TodoItemProps) {
   const [expanded, setExpanded] = useState(false)
@@ -31,6 +34,7 @@ export default function TodoItem({
 
   const isOverdue =
     !!task.deadline && !task.completed && new Date(task.deadline).getTime() < Date.now()
+  const category = normalizeCategory(task.category)
 
   function handleAddProgress(e: FormEvent) {
     e.preventDefault()
@@ -56,6 +60,9 @@ export default function TodoItem({
         <div className="todo-content">
           <span className="todo-text">{task.text}</span>
           <div className="todo-meta">
+            <span className="category-badge" style={categoryVars(category) as CSSProperties}>
+              {categoryLabel(category)}
+            </span>
             {showOwner && <span className="owner-badge">{ownerLabel}</span>}
             {task.deadline && (
               <span className={`deadline-badge ${isOverdue ? 'overdue' : ''}`}>
@@ -103,6 +110,23 @@ export default function TodoItem({
 
       {expanded && (
         <div className="todo-details">
+          <label className="field">
+            <span className="field-label">Category</span>
+            <select
+              value={category}
+              onChange={(e) => onUpdateCategory(task, normalizeCategory(e.target.value))}
+              disabled={!canEdit}
+              className="category-select"
+              style={categoryVars(category) as CSSProperties}
+            >
+              {CATEGORIES.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+
           <label className="field">
             <span className="field-label">Deadline</span>
             <input

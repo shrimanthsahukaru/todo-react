@@ -36,6 +36,7 @@ create table if not exists public.tasks (
   user_id uuid not null references public.profiles(id) on delete cascade,
   team_id uuid references public.teams(id) on delete cascade,
   text text not null,
+  category text not null default 'others' check (category in ('work', 'personal', 'study', 'health', 'shopping', 'others')),
   completed boolean not null default false,
   deadline timestamptz,
   progress_log jsonb not null default '[]'::jsonb,
