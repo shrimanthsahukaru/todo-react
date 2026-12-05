@@ -44,10 +44,12 @@
 }
 
 .composer input,
+.composer select,
 .auth-form input,
 .team-create input,
 .invite-form input,
 .todo-details input[type='datetime-local'],
+.todo-details select,
 .progress-form input {
   width: 100%;
   padding: 12px 14px;
@@ -65,11 +67,30 @@
   min-width: 200px;
 }
 
+.task-input {
+  flex: 2 1 240px;
+}
+
+.category-select {
+  flex: 0 1 170px;
+  min-width: 150px;
+  cursor: pointer;
+  color: var(--text);
+}
+
+.composer .category-select,
+.todo-details .category-select {
+  border-color: color-mix(in srgb, var(--cat-color, var(--border-strong)) 35%, var(--border));
+  background: color-mix(in srgb, var(--cat-soft, var(--input-bg)) 45%, var(--input-bg));
+}
+
 .composer input:focus,
+.composer select:focus,
 .auth-form input:focus,
 .team-create input:focus,
 .invite-form input:focus,
 .todo-details input:focus,
+.todo-details select:focus,
 .progress-form input:focus {
   border-color: var(--accent-border);
   box-shadow: 0 0 0 4px var(--accent-ring);
@@ -118,14 +139,20 @@
 
 .toolbar {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 14px;
   padding: 14px 28px;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
   background: var(--bg-subtle);
+}
+
+.toolbar-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .filters {
@@ -697,17 +724,24 @@
     justify-content: flex-end;
   }
 
-  .filters {
+  .filters,
+  .category-filters {
     width: 100%;
   }
 
-  .filter-btn {
+  .filter-btn,
+  .category-filter-btn {
     flex: 1;
+    justify-content: center;
+  }
+
+  .category-select {
+    min-width: 0;
+    width: 100%;
   }
 
   .count {
     width: 100%;
-    text-align: center;
   }
 
   .member-list li {
@@ -863,4 +897,82 @@
 
 .header-row > .theme-toggle {
   align-self: flex-start;
+}
+
+/* Category badges and filters */
+.category-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.78rem;
+  color: var(--cat-color);
+  background: var(--cat-soft);
+  border: 1px solid color-mix(in srgb, var(--cat-color) 22%, transparent);
+}
+
+.category-filter-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 2px;
+}
+
+.category-filter-label {
+  margin: 0;
+}
+
+.category-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.category-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--input-bg);
+  color: var(--text-strong);
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+  font-weight: 500;
+}
+
+.category-filter-btn:hover {
+  background: var(--hover-bg);
+  border-color: var(--border-strong);
+}
+
+.category-filter-btn.active {
+  color: var(--cat-color);
+  background: color-mix(in srgb, var(--cat-soft) 82%, var(--input-bg));
+  border-color: color-mix(in srgb, var(--cat-color) 40%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cat-soft) 55%, transparent);
+  font-weight: 600;
+}
+
+.category-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--cat-color);
+  flex-shrink: 0;
+}
+
+.clear-filter-btn {
+  align-self: flex-start;
+  padding: 0;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.clear-filter-btn:hover {
+  background: transparent;
+  color: var(--accent-hover);
+  text-decoration: underline;
 }

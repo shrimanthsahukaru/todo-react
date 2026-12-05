@@ -1,9 +1,17 @@
-import { FormEvent, useEffect, useMemo, useState } from 'react'
+import { type CSSProperties, FormEvent, useEffect, useMemo, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import './App.css'
 import Auth from './components/Auth'
 import TodoItem from './components/TodoItem'
 import ThemeToggle from './components/ThemeToggle'
+import {
+  CATEGORIES,
+  categoryLabel,
+  categoryVars,
+  normalizeCategory,
+  type CategoryFilter,
+  type CategoryId,
+} from './lib/categories'
 import { requireSupabase, supabase } from './lib/supabase'
 import type { Filter, ProgressEntry, Task, Team, TeamMember, View } from './types'
 
@@ -22,6 +30,8 @@ export default function App() {
   const [filter, setFilter] = useState<Filter>('all')
   const [input, setInput] = useState('')
   const [deadline, setDeadline] = useState('')
+  const [category, setCategory] = useState<CategoryId>('others')
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all')
   const [teamName, setTeamName] = useState('')
   const [inviteEmail, setInviteEmail] = useState('')
   const [loading, setLoading] = useState(false)
@@ -73,6 +83,7 @@ export default function App() {
       setMembersByTeam(byTeam)
       const mappedTasks = ((tasksRes.data || []) as any[]).map((t) => ({
         ...t,
+        category: normalizeCategory(t.category),
         progress_log: Array.isArray(t.progress_log) ? t.progress_log : [],
         owner_email: profMap[t.user_id]?.email ?? undefined,
         owner_name: profMap[t.user_id]?.display_name ?? undefined,
@@ -143,28 +154,45 @@ export default function App() {
     return tasks.filter((t) => t.team_id === view.teamId)
   }, [tasks, view, session?.user?.id])
 
+  const categoryScopedTasks = useMemo(
+    () =>
+      categoryFilter === 'all'
+        ? scopedTasks
+        : scopedTasks.filter((t) => t.category === categoryFilter),
+    [scopedTasks, categoryFilter],
+  )
+
   const visibleTasks = useMemo(() => {
     const now = Date.now()
     const isOverdue = (t: Task) =>
       !t.completed && !!t.deadline && new Date(t.deadline).getTime() < now
-    if (filter === 'pending') return scopedTasks.filter((t) => !t.completed && !isOverdue(t))
-    if (filter === 'overdue') return scopedTasks.filter(isOverdue)
-    if (filter === 'completed') return scopedTasks.filter((t) => t.completed)
-    return scopedTasks
-  }, [scopedTasks, filter])
+    if (filter === 'pending') return categoryScopedTasks.filter((t) => !t.completed && !isOverdue(t))
+    if (filter === 'overdue') return categoryScopedTasks.filter(isOverdue)
+    if (filter === 'completed') return categoryScopedTasks.filter((t) => t.completed)
+    return categoryScopedTasks
+  }, [categoryScopedTasks, filter])
 
-  const remaining = scopedTasks.filter((t) => !t.completed).length
-  const hasCompleted = scopedTasks.some((t) => t.completed)
+  const remaining = categoryScopedTasks.filter((t) => !t.completed).length
+  const hasCompleted = categoryScopedTasks.some((t) => t.completed)
   const filterCounts = useMemo(() => {
     const now = Date.now()
     const isOverdue = (t: Task) =>
       !t.completed && !!t.deadline && new Date(t.deadline).getTime() < now
     return {
-      all: scopedTasks.length,
-      pending: scopedTasks.filter((t) => !t.completed && !isOverdue(t)).length,
-      overdue: scopedTasks.filter(isOverdue).length,
-      completed: scopedTasks.filter((t) => t.completed).length,
+      all: categoryScopedTasks.length,
+      pending: categoryScopedTasks.filter((t) => !t.completed && !isOverdue(t)).length,
+      overdue: categoryScopedTasks.filter(isOverdue).length,
+      completed: categoryScopedTasks.filter((t) => t.completed).length,
     } as Record<Filter, number>
+  }, [categoryScopedTasks])
+
+  const categoryCounts = useMemo(() => {
+    const counts = Object.fromEntries([
+      ['all', scopedTasks.length],
+      ...CATEGORIES.map((category) => [category.id, 0]),
+    ]) as Record<CategoryFilter, number>
+    for (const task of scopedTasks) counts[task.category] += 1
+    return counts
   }, [scopedTasks])
 
   async function signOut() {
@@ -228,6 +256,7 @@ export default function App() {
       user_id: session.user.id,
       team_id: view.kind === 'team' ? view.teamId : null,
       text,
+      category,
       completed: false,
       deadline: deadline ? new Date(deadline).toISOString() : null,
       progress_log: [],
@@ -236,6 +265,7 @@ export default function App() {
     if (insErr) { setError(insErr.message); return }
     setInput('')
     setDeadline('')
+    setCategory('others')
     await refreshAll(session.user.id)
   }
 
@@ -259,6 +289,13 @@ export default function App() {
       .from('tasks')
       .update({ deadline: value ? new Date(value).toISOString() : null })
       .eq('id', task.id)
+    if (error) setError(error.message)
+    else if (session?.user?.id) await refreshAll(session.user.id)
+  }
+
+  async function updateCategory(task: Task, value: CategoryId) {
+    const sb = requireSupabase()
+    const { error } = await sb.from('tasks').update({ category: value }).eq('id', task.id)
     if (error) setError(error.message)
     else if (session?.user?.id) await refreshAll(session.user.id)
   }
@@ -402,7 +439,21 @@ export default function App() {
             placeholder={view.kind === 'personal' ? 'Add a personal task…' : 'Add a team task…'}
             aria-label="New task"
             autoComplete="off"
+            className="task-input"
           />
+          <select
+            value={category}
+            onChange={(e) => setCategory(normalizeCategory(e.target.value))}
+            aria-label="Category"
+            className="category-select"
+            style={categoryVars(category) as CSSProperties}
+          >
+            {CATEGORIES.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </select>
           <input
             type="datetime-local"
             value={deadline}
@@ -414,20 +465,51 @@ export default function App() {
         </form>
 
         <div className="toolbar">
-          <div className="filters" role="group" aria-label="Filter tasks">
-            {(['all', 'pending', 'overdue', 'completed'] as Filter[]).map((f) => (
-              <button
-                key={f}
-                type="button"
-                className={`filter-btn ${filter === f ? 'active' : ''}`}
-                onClick={() => setFilter(f)}
-              >
-                <span>{f[0].toUpperCase() + f.slice(1)}</span>
-                <span className="filter-count">{filterCounts[f]}</span>
-              </button>
-            ))}
+          <div className="toolbar-main">
+            <div className="filters" role="group" aria-label="Filter tasks by status">
+              {(['all', 'pending', 'overdue', 'completed'] as Filter[]).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  className={`filter-btn ${filter === f ? 'active' : ''}`}
+                  onClick={() => setFilter(f)}
+                >
+                  <span>{f[0].toUpperCase() + f.slice(1)}</span>
+                  <span className="filter-count">{filterCounts[f]}</span>
+                </button>
+              ))}
+            </div>
+            <div className="count">{remaining} {remaining === 1 ? 'item' : 'items'} left</div>
           </div>
-          <div className="count">{remaining} {remaining === 1 ? 'item' : 'items'} left</div>
+
+          <div className="category-filter-row">
+            <div className="field-label category-filter-label">Category</div>
+            <div className="category-filters" role="group" aria-label="Filter tasks by category">
+              {(['all', ...CATEGORIES.map((c) => c.id)] as CategoryFilter[]).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`category-filter-btn ${categoryFilter === value ? 'active' : ''}`}
+                  style={categoryVars(value) as CSSProperties}
+                  aria-pressed={categoryFilter === value}
+                  onClick={() => setCategoryFilter(value)}
+                >
+                  {value !== 'all' && <span className="category-dot" aria-hidden="true" />}
+                  <span>{categoryLabel(value)}</span>
+                  <span className="filter-count">{categoryCounts[value]}</span>
+                </button>
+              ))}
+            </div>
+            {categoryFilter !== 'all' && (
+              <button
+                type="button"
+                className="clear-filter-btn"
+                onClick={() => setCategoryFilter('all')}
+              >
+                Clear category filter
+              </button>
+            )}
+          </div>
         </div>
 
         {visibleTasks.length === 0 ? (
@@ -437,14 +519,18 @@ export default function App() {
                 ? view.kind === 'personal'
                   ? 'No personal tasks yet'
                   : 'No team tasks yet'
-                : `No ${filter} tasks`}
+                : categoryFilter !== 'all'
+                  ? `No ${categoryLabel(categoryFilter).toLowerCase()} tasks`
+                  : `No ${filter} tasks`}
             </div>
             <p className="empty-text">
               {scopedTasks.length === 0
                 ? view.kind === 'personal'
                   ? 'Add your first task above to start organizing your work.'
                   : 'Create a team task above so everyone in the team can track progress.'
-                : 'Try a different filter or add a new task.'}
+                : categoryFilter !== 'all'
+                  ? `No tasks match ${categoryLabel(categoryFilter)}${filter !== 'all' ? ` in ${filter}` : ''}. Try another category or clear the filter.`
+                  : 'Try a different filter or add a new task.'}
             </p>
           </div>
         ) : (
@@ -460,6 +546,7 @@ export default function App() {
                   onToggle={toggleTask}
                   onDelete={deleteTask}
                   onUpdateDeadline={updateDeadline}
+                  onUpdateCategory={updateCategory}
                   onAddProgress={addProgress}
                 />
               )

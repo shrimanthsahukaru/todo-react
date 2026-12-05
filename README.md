@@ -7,6 +7,8 @@ A React + TypeScript + Vite to-do app with Supabase authentication, personal tas
 - Google sign-in and email/password sign up, sign in, and password reset
 - Personal tasks private to each user
 - Teams with email invites and shared team tasks
+- Fixed color-coded categories (Work, Personal, Study, Health, Shopping, Others)
+- Category filtering combined with status filters
 - Deadlines, completion status, filters, and progress logs
 - Reopen accidentally completed tasks with a dedicated Reopen action
 - Realtime updates powered by Supabase
@@ -43,6 +45,8 @@ A React + TypeScript + Vite to-do app with Supabase authentication, personal tas
    Use only the project root URL, for example `https://abcdefgh.supabase.co`, without `/rest/v1/`.
 
 3. In your Supabase project, run `supabase/schema.sql` in the SQL Editor. This creates the profile, team, member, and task tables plus the RLS policies.
+
+   If you already set up the app before categories were added, also run `supabase/task_categories.sql` once to add the fixed `category` column to existing tasks.
 
 4. In Supabase Authentication settings:
    - Enable the **Google** provider and configure the Google OAuth callback.
